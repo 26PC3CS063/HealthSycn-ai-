@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HealthSync AI</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', Arial, sans-serif !important; -webkit-font-smoothing: antialiased; }
+    :root { --bg: #F8FAFC; --surface: #FFFFFF; --text: #0F172A; --muted: #64748B; --primary: #0EA5E9; --primary-hover: #0284C7; --danger: #EF4444; --border: #E2E8F0; }
+    [data-theme="dark"] { --bg: #0B1120; --surface: #1E293B; --text: #F8FAFC; --muted: #94A3B8; --border: #334155; }
+    body { background: var(--bg); color: var(--text); height: 100vh; overflow: hidden; }
+    button, input, textarea, select { font: inherit; color: inherit; }
+    
+    button { cursor: pointer; border: 1px solid var(--border); background: var(--surface); padding: 10px 16px; border-radius: 8px; font-weight: 600; transition: 0.2s; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+    button:hover { background: var(--bg); border-color: var(--primary); }
+    button.primary { background: var(--primary); color: white; border-color: var(--primary); }
+    button.sos { background: var(--danger); color: white; border-color: var(--danger); }
+    button.ghost { background: transparent; border-color: transparent; }
+    
+    input, textarea, select { width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); margin-bottom: 12px; }
+    input:focus, textarea:focus { outline: none; border-color: var(--primary); }
+    .hidden { display: none !important; }
+    
+    #inbox { position: fixed; top: 20px; right: 20px; width: 300px; background: #1E293B; color: white; padding: 20px; border-radius: 12px; z-index: 1000; transform: translateX(150%); transition: 0.4s; box-shadow: 0 10px 25px rgba(0,0,0,0.5); border: 1px solid #334155; }
+    #inbox.show { transform: translateX(0); }
+    
+    #login-screen { position: fixed; inset: 0; background: var(--bg); display: flex; align-items: center; justify-content: center; z-index: 900; padding: 20px; }
+    .login-box { background: var(--surface); padding: 40px 30px; border-radius: 16px; width: 100%; max-width: 400px; border: 1px solid var(--border); text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+    .login-box h1 { margin-bottom: 8px; font-size: 1.5rem; } 
+    .login-box p { color: var(--muted); margin-bottom: 24px; font-size: 0.9rem; }
+    
+    #app { display: none; height: 100vh; grid-template-columns: 280px 1fr; }
+    .sidebar { background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; height: 100vh; transition: 0.3s; }
+    .sidebar-h { padding: 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; font-weight: bold; font-size: 1.1rem; }
+    .nav-list { flex: 1; overflow-y: auto; padding: 15px; }
+    .nav-group { font-size: 0.75rem; text-transform: uppercase; color: var(--muted); font-weight: bold; margin: 15px 0 5px 10px; letter-spacing: 0.5px; }
+    .nav-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px; border-radius: 8px; border: none; background: transparent; text-align: left; color: var(--muted); font-size: 0.9rem; margin-bottom: 2px; cursor: pointer; transition: 0.2s; }
+    .nav-item:hover { background: var(--bg); color: var(--text); } 
+    .nav-item.active { background: var(--primary); color: white; font-weight: bold; }
+    
+    .main { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+    .topbar { height: 64px; background: var(--surface); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 20px; }
+    .content { flex: 1; overflow-y: auto; padding: 20px; }
+    .container { max-width: 1000px; margin: 0 auto; }
+    
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; } 
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+    .alert { background: #FEF2F2; color: #991B1B; padding: 16px; border-radius: 8px; border-left: 4px solid #EF4444; margin-bottom: 20px; }
+    .badge { background: #E0F2FE; color: #0369A1; padding: 4px 8px; border-radius: 99px; font-size: 0.75rem; font-weight: bold; display: inline-block; margin-bottom: 10px; }
+    .progress-bar { height: 10px; background: var(--border); border-radius: 5px; overflow: hidden; margin-top: 10px; }
+    .progress-fill { height: 100%; background: var(--primary); transition: width 0.3s; }
+    
+    .chat-box { display: flex; flex-direction: column; height: 450px; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    .chat-messages { flex: 1; padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; background: var(--bg); }
+    .msg { max-width: 85%; padding: 12px 16px; border-radius: 12px; font-size: 0.95rem; line-height: 1.5; word-wrap: break-word; }
+    .msg.user { background: var(--primary); color: white; align-self: flex-end; border-bottom-right-radius: 4px; } 
+    .msg.bot { background: var(--surface); border: 1px solid var(--border); align-self: flex-start; border-bottom-left-radius: 4px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+    .chat-input { display: flex; padding: 12px; background: var(--surface); border-top: 1px solid var(--border); gap: 10px; margin: 0; }
+    
+    .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: none; align-items: center; justify-content: center; z-index: 1000; padding: 20px; }
+    .modal.show { display: flex; } 
+    .modal-content { background: var(--surface); padding: 24px; border-radius: 16px; width: 100%; max-width: 500px; border: 1px solid var(--border); }
+    #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #0F172A; color: white; padding: 12px 24px; border-radius: 8px; z-index: 2000; display: none; font-weight: bold; }
+    
+    #mobile-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 700; display: none; }
+    #mobile-backdrop.show { display: block; }
+    @media (max-width: 768px) { 
+      #app { grid-template-columns: 1fr; } 
+      .sidebar { position: fixed; inset: 0 auto 0 0; width: 260px; z-index: 800; transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .grid-3, .grid-2 { grid-template-columns: 1fr; } 
+      .mobile-btn { display: flex !important; } 
+    }
+    @media (min-width: 769px) { .mobile-btn { display: none !important; } }
+  </style>
+</head>
+<body>
+
+  <div id="toast"></div>
+  <div id="mobile-backdrop" onclick="toggleMenu()"></div>
+  
+  <div id="inbox">
+    <div style="display:flex;justify-content:space-between;font-size:0.8rem;color:#94A3B8;margin-bottom:10px;">
+      <span>📧 Simulated Inbox</span>
+      <span onclick="document.getElementById('inbox').classList.remove('show')" style="cursor:pointer;">✕</span>
+    </div>
+    <div style="font-size:0.9rem;">Login Code:</div>
+    <div id="inbox-code" style="font-size:2rem;font-weight:700;color:#38BDF8;text-align:center;letter-spacing:5px;margin:10px 0;font-family:monospace;">------</div>
+  </div>
+
+  <div id="login-screen">
+    <div class="login-box">
+      <h1>HealthSync AI</h1>
+      <p>Secure Medical Dashboard</p>
+      <div id="step-email">
+        <input type="email" id="email" placeholder="Enter email address">
+        <button class="primary" onclick="sendOTP()" style="width:100%;">Send Login Code</button>
+        <div style="margin:15px 0;color:var(--muted);font-size:0.8rem;">OR</div>
+        <button onclick="loginAsGuest()" style="width:100%;">Continue as Guest</button>
+      </div>
+      <div id="step-otp" class="hidden">
+        <p style="margin-bottom:10px;font-size:0.9rem;">Code sent to <b id="display-email"></b></p>
+        <input type="text" id="otp" placeholder="000000" maxlength="6" style="font-size:1.5rem;text-align:center;letter-spacing:5px;font-family:monospace;">
+        <button class="primary" onclick="verifyOTP()" style="width:100%;">Verify & Login</button>
+        <button class="ghost" onclick="backToEmail()" style="width:100%;margin-top:10px;">Change Email</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="app">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-h">
+        <div style="width:30px;height:30px;background:var(--primary);border-radius:8px;display:grid;place-items:center;color:white;">H</div>
+        HealthSync AI
+      </div>
+      <div class="nav-list" id="nav-list"></div>
+      <div style="padding:15px;border-top:1px solid var(--border);">
+        <button class="ghost" onclick="logout()" style="width:100%;color:var(--danger);">Log Out</button>
+      </div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <div style="display:flex;align-items:center;gap:15px;">
+          <button class="ghost mobile-btn" onclick="toggleMenu()" style="font-size:1.5rem; padding:0;">☰</button>
+          <h2 id="page-title" style="font-size:1.1rem;">Dashboard</h2>
+        </div>
+        <div style="display:flex;gap:10px;">
+          <button class="ghost" onclick="toggleTheme()">🌓</button>
+          <button class="sos" onclick="openModal('sos-modal')">SOS</button>
+        </div>
+      </header>
+      <div class="content"><div class="container" id="view"></div></div>
+    </main>
+  </div>
+
+  <div class="modal" id="sos-modal"><div class="modal-content"><h3 style="color:var(--danger);margin-bottom:15px;">Emergency SOS</h3><div class="alert">Seek immediate help for chest pain, breathing issues, or heavy bleeding.</div><div class="grid-3"><a href="tel:108" style="text-decoration:none;"><button class="sos" style="width:100%;">108</button></a><a href="tel:112" style="text-decoration:none;"><button class="sos" style="width:100%;">112</button></a><a href="tel:14416" style="text-decoration:none;"><button style="width:100%;">14416</button></a></div><button onclick="closeModal('sos-modal')" style="width:100%;margin-top:20px;">Close</button></div></div>
+
+  <script>
+    const GLOBAL_LANGUAGES = [
+      "English", "Español (Spanish)", "हिन्दी (Hindi)", "العربية (Arabic)", "বাংলা (Bengali)", "Français (French)", 
+      "Русский (Russian)", "Português (Portuguese)", "اردو (Urdu)", "Bahasa Indonesia", "Deutsch (German)", 
+      "日本語 (Japanese)", "मराठी (Marathi)", "తెలుగు (Telugu)", "Türkçe (Turkish)", "தமிழ் (Tamil)", 
+      "Tiếng Việt (Vietnamese)", "Tagalog", "Polski (Polish)", "한국어 (Korean)", "Italiano (Italian)", 
+      "فارسی (Persian)", "ગુજરાતી (Gujarati)", "ไทย (Thai)", "ಕನ್ನಡ (Kannada)", "മലയാളം (Malayalam)", 
+      "ਪੰਜਾਬੀ (Punjabi)", "မြန်မာဘာသာ (Burmese)", "Kurdî (Kurdish)", "Română (Romanian)", "Azərbaycan dili (Azerbaijani)", 
+      "Hausa", "O'zbek (Uzbek)", "isiZulu (Zulu)", "Kiswahili (Swahili)", "Afrikaans", "Nederlands (Dutch)", 
+      "Ελληνικά (Greek)", "Svenska (Swedish)", "Norsk (Norwegian)", "Dansk (Danish)", "Suomi (Finnish)", 
+      "Čeština (Czech)", "Slovenčina (Slovak)", "Magyar (Hungarian)", "Українська (Ukrainian)", "Беларуская (Belarusian)", 
+      "Български (Bulgarian)", "Српски (Serbian)", "Hrvatski (Croatian)", "Bosanski (Bosnian)", "Slovenščina (Slovenian)", 
+      "Lietuvių (Lithuanian)", "Latviešu (Latvian)", "Eesti (Estonian)", "Íslenska (Icelandic)", "Gaeilge (Irish)", 
+      "Cymraeg (Welsh)", "Gàidhlig (Scottish Gaelic)", "Esperanto", "Latina (Latin)", "ქართული (Georgian)", 
+      "Հայերեն (Armenian)", "Қазақ тілі (Kazakh)", "Кыргызча (Kyrgyz)", "Тоҷикӣ (Tajik)", "Türkmençe (Turkmen)", 
+      "Монгол (Mongolian)", "ខ្មែរ (Khmer)", "ລາວ (Lao)", "සිංහල (Sinhala)", "नेपाली (Nepali)", 
+      "ଓଡ଼ିଆ (Odia)", "অসমীয়া (Assamese)", "Basa Sunda (Sundanese)", "Basa Jawa (Javanese)", "Cebuano", 
+      "አማርኛ (Amharic)", "Soomaali (Somali)", "Yorùbá", "Igbo", "Kinyarwanda", "Kirundi", "Malagasy", 
+      "Chichewa", "Shona", "Sesotho", "Setswana", "Xitsonga", "isiXhosa", "Afaan Oromoo", "ትግርኛ (Tigrinya)"
+    ];
+
+    const TOOLS = [
+      {id:1,name:"AI symptom checker",g:"Best Ideas"},{id:2,name:"Online Doctor",g:"Best Ideas"},{id:3,name:"Hospital finder",g:"Locate"},{id:4,name:"Report simplifier",g:"Best Ideas"},
+      {id:5,name:"Prescription explanation",g:"Understand"},{id:6,name:"Voice Assistance",g:"Access"},{id:7,name:"Local language",g:"Access"},{id:8,name:"Emergency SOS",g:"Urgent"},
+      {id:9,name:"First Aid guide",g:"Urgent"},{id:10,name:"Medicine Reminders",g:"Track"},{id:11,name:"Vaccination Reminder",g:"Track"},{id:12,name:"Appointment Booking",g:"Track"},
+      {id:13,name:"Health Record",g:"Track"},{id:14,name:"Telemedicine",g:"Best Ideas"},{id:15,name:"Health Education",g:"Learn"},{id:16,name:"Pregnancy care",g:"Life Stages"},
+      {id:17,name:"Child Health",g:"Life Stages"},{id:18,name:"Elderly care",g:"Life Stages"},{id:19,name:"Nutrition Advice",g:"Learn"},{id:20,name:"Water Reminder",g:"Track"},
+      {id:21,name:"Mental Health",g:"Learn"},{id:22,name:"Prevention Tips",g:"Learn"},{id:23,name:"Follow up reminder",g:"Track"},{id:24,name:"AI Chat Bot",g:"Best Ideas"},{id:25,name:"Dashboard",g:"Home"}
+    ];
+    
+    let state = { user:null, toolId:25, otp:null, water:1000, meds:[], language: 'English' };
+
+    // ==========================================
+    // SECURE GROQ AI FETCH LOGIC
+    // ==========================================
+    async function fetchAI(userText) {
+      const lower = userText.toLowerCase();
+      
+      if ((lower.includes("chest pain") || lower.includes("can't breathe") || lower.includes("suicide")) && 
+          (lower.includes("i have") || lower.includes("i am") || lower.includes("help me") || lower.includes("right now"))) {
+        return "🚨 EMERGENCY DETECTED: Please call 108 or 112 immediately. If you are feeling suicidal, please call Tele-MANAS at 14416.";
+      }
+
+      // Securely retrieve API key
+      let apiKey = localStorage.getItem('groq_api_key');
+      if (!apiKey) {
+        apiKey = prompt("🔐 Security Check: Please paste your free Groq API key (starts with gsk_). It will be saved ONLY in your browser.");
+        if (!apiKey) return "⚠️ API key is required to chat. Please refresh and enter it.";
+        localStorage.setItem('groq_api_key', apiKey.trim());
+        apiKey = apiKey.trim();
+      }
+
+      // Connect to Groq using the updated model
+      try {
+        const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${apiKey}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            model: "llama-3.1-8b-instant", 
+            messages: [
+              { 
+                role: "system", 
+                content: `You are HealthSync AI, a helpful, empathetic medical assistant. Answer the user's question directly and conversationally in 2-3 sentences. Do not use markdown. If it's an emergency, tell them to call 108. Always reply in ${state.language}.` 
+              },
+              { role: "user", content: userText }
+            ],
+            temperature: 0.5,
+            max_tokens: 150
+          })
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          return data.choices[0].message.content.trim();
+        } else if (response.status === 401) {
+          localStorage.removeItem('groq_api_key');
+          return "Your API key was rejected. Please refresh the page and enter a valid Groq API key.";
+        } else {
+          return `Error connecting to AI (Status ${response.status}). Please try again later.`;
+        }
+      } catch (error) {
+        return "Network error. Please check your internet connection.";
+      }
+    }
+
+    function resetApiKey() {
+      localStorage.removeItem('groq_api_key');
+      toast("API Key cleared. Send a message to enter a new one.");
+    }
+
+    // ==========================================
+    // APP LOGIC
+    // ==========================================
+
+    function sendOTP() {
+      const e = document.getElementById('email').value;
+      if(!e.includes('@')) return alert("Invalid email");
+      state.otp = Math.floor(100000+Math.random()*900000).toString();
+      document.getElementById('inbox-code').innerText = state.otp;
+      document.getElementById('inbox').classList.add('show');
+      document.getElementById('display-email').innerText = e;
+      document.getElementById('step-email').classList.add('hidden');
+      document.getElementById('step-otp').classList.remove('hidden');
+    }
+    function verifyOTP() {
+      if(document.getElementById('otp').value === state.otp) { state.user = {email: document.getElementById('email').value}; startApp(); }
+      else alert("Invalid code");
+    }
+    function loginAsGuest() { state.user = {email: "Guest"}; startApp(); }
+    function backToEmail() { document.getElementById('step-email').classList.remove('hidden'); document.getElementById('step-otp').classList.add('hidden'); }
+    function logout() { location.reload(); }
+
+    function toggleMenu() {
+      document.getElementById('sidebar').classList.toggle('open');
+      document.getElementById('mobile-backdrop').classList.toggle('show');
+    }
+
+    function startApp() {
+      document.getElementById('inbox').classList.remove('show');
+      document.getElementById('login-screen').style.display = 'none';
+      document.getElementById('app').style.display = 'grid';
+      renderNav(); goTo(25);
+    }
+    
+    function renderNav() {
+      let html = ''; const g = {};
+      TOOLS.forEach(t => { if(!g[t.g]) g[t.g]=[]; g[t.g].push(t); });
+      for(let [k,v] of Object.entries(g)) {
+        html += `<div class="nav-group">${k}</div>`;
+        v.forEach(t => html += `<button class="nav-item ${state.toolId===t.id?'active':''}" onclick="goTo(${t.id})">${t.id}. ${t.name}</button>`);
+      }
+      document.getElementById('nav-list').innerHTML = html;
+      
+      if(window.innerWidth <= 768) {
+        document.getElementById('sidebar').classList.remove('open');
+        document.getElementById('mobile-backdrop').classList.remove('show');
+      }
+    }
+    
+    function toast(msg) {
+      const t = document.getElementById('toast'); t.innerText = msg; t.style.display = 'block';
+      setTimeout(() => t.style.display = 'none', 3000);
+    }
+
+    function goTo(id) {
+      state.toolId = id; renderNav();
+      const tool = TOOLS.find(t => t.id === id);
+      document.getElementById('page-title').innerText = tool.name;
+      const v = document.getElementById('view');
+      
+      if(id === 25) {
+        v.innerHTML = `<div class="card"><h2>Welcome, ${state.user.email}</h2><div class="grid-3" style="margin-top:20px;">
+          <div class="card"><div class="badge">Priority #1</div><h3 style="margin-top:10px;">AI Symptom Checker</h3><button class="primary" style="margin-top:10px;" onclick="goTo(1)">Open</button></div>
+          <div class="card"><div class="badge">Priority #2</div><h3 style="margin-top:10px;">Online Doctor</h3><button class="primary" style="margin-top:10px;" onclick="goTo(2)">Open</button></div>
+          <div class="card"><div class="badge">Priority #4</div><h3 style="margin-top:10px;">Report Simplifier</h3><button class="primary" style="margin-top:10px;" onclick="goTo(4)">Open</button></div>
+        </div></div>`;
+      }
+      else if(id === 1) {
+        v.innerHTML = `<div class="card"><h2>AI Symptom Checker</h2><textarea id="sym" placeholder="Describe symptoms..."></textarea><button class="primary" onclick="analyzeSymptoms()">Analyze</button><div id="sym-result" style="display:none;margin-top:15px;padding:15px;background:var(--bg);border-radius:8px;"></div></div>`;
+      }
+      else if(id === 2 || id === 14) {
+        v.innerHTML = `<div class="card"><h2>${tool.name}</h2><select><option>General Physician</option><option>Cardiologist</option><option>Dermatologist</option></select><input type="date"><input type="time"><button class="primary" onclick="toast('Appointment Booked Successfully!')">Book Appointment</button></div>`;
+      }
+      else if(id === 3) {
+        v.innerHTML = `<div class="card"><h2>Nearby Hospitals</h2><div style="padding:15px;border-bottom:1px solid var(--border);"><b>City General Hospital</b> - 2.3km<br><a href="tel:108"><button class="sos" style="margin-top:10px;padding:5px 10px;">Call</button></a></div></div>`;
+      }
+      else if(id === 4) {
+        v.innerHTML = `<div class="card"><h2>Report Simplifier</h2><input type="file"><button class="primary" onclick="toast('Report analyzed! Your cholesterol is slightly high.')">Simplify Report</button></div>`;
+      }
+      else if(id === 5) {
+        v.innerHTML = `<div class="card"><h2>Prescription Explanation</h2><textarea id="rx" placeholder="Paste prescription..."></textarea><button class="primary" onclick="toast('Please consult your pharmacist for specific drug info.')">Explain</button></div>`;
+      }
+      else if(id === 6) {
+        v.innerHTML = `<div class="card"><h2>Voice Assistance</h2><input id="voice-text" placeholder="Type text to speak..."><button class="primary" onclick="window.speechSynthesis.speak(new SpeechSynthesisUtterance(document.getElementById('voice-text').value))">Speak</button></div>`;
+      }
+      else if(id === 7) {
+        const options = GLOBAL_LANGUAGES.map(lang => 
+          `<option value="${lang}" ${state.language === lang ? 'selected' : ''}>${lang}</option>`
+        ).join('');
+        
+        v.innerHTML = `
+          <div class="card">
+            <h2>Language Support</h2>
+            <p style="color:var(--muted); margin-bottom: 15px; font-size: 0.9rem;">Select your preferred language. The AI Chat Bot will automatically reply in this language.</p>
+            <select onchange="state.language = this.value; toast('Language changed to ' + this.value);">
+              ${options}
+            </select>
+          </div>
+        `;
+      }
+      else if(id === 8) {
+        v.innerHTML = `<div class="card"><h2>Emergency SOS</h2><button class="sos" style="width:100%;height:100px;font-size:1.5rem;" onclick="openModal('sos-modal')">TAP FOR EMERGENCY</button></div>`;
+      }
+      else if(id === 9) {
+        v.innerHTML = `<div class="card"><h2>First Aid Guide</h2><details style="padding:10px;background:var(--bg);border-radius:8px;margin-bottom:10px;"><summary>CPR</summary><p>Push hard and fast in the center of the chest.</p></details><details style="padding:10px;background:var(--bg);border-radius:8px;"><summary>Burns</summary><p>Cool under running water for 10 minutes. Do not apply ice.</p></details></div>`;
+      }
+      else if(id === 10) {
+        v.innerHTML = `<div class="card"><h2>Medicine Reminders</h2><div>${state.meds.map(m=>`<div style="padding:10px;border-bottom:1px solid var(--border);">${m.name} at ${m.time}</div>`).join('')}</div><input id="m-name" placeholder="Medicine Name"><input id="m-time" type="time"><button class="primary" onclick="state.meds.push({name:document.getElementById('m-name').value,time:document.getElementById('m-time').value}); goTo(10); toast('Added');">Add Reminder</button></div>`;
+      }
+      else if(id === 11) {
+        v.innerHTML = `<div class="card"><h2>Vaccination Reminder</h2><ul style="padding-left:20px;"><li>Tetanus - Due in 2 months</li><li>Flu Shot - Due in 6 months</li></ul></div>`;
+      }
+      else if(id === 12) {
+        v.innerHTML = `<div class="card"><h2>Appointment Booking</h2><input type="date"><button class="primary" onclick="toast('Slot available!')">Check Availability</button></div>`;
+      }
+      else if(id === 13) {
+        v.innerHTML = `<div class="card"><h2>Health Record</h2><div class="alert" style="background:var(--bg);color:var(--text);border-color:var(--primary);">Blood Test (Jan 2024) - <a href="#" onclick="toast('Viewing Report...')">View</a></div></div>`;
+      }
+      else if(id === 15) {
+        v.innerHTML = `<div class="card"><h2>Health Education</h2><p>Article: Eating well for a healthy heart.</p><button class="primary" onclick="toast('Opening article...')">Read More</button></div>`;
+      }
+      else if(id === 16) {
+        v.innerHTML = `<div class="card"><h2>Pregnancy Care</h2><p>Enter due date:</p><input type="date" id="due-date"><button class="primary" onclick="toast('Tracker updated!')">Update Tracker</button></div>`;
+      }
+      else if(id === 17) {
+        v.innerHTML = `<div class="card"><h2>Child Health Tracking</h2><p>Height:</p><input type="number" placeholder="cm"><p>Weight:</p><input type="number" placeholder="kg"><button class="primary" onclick="toast('Growth logged')">Log Growth</button></div>`;
+      }
+      else if(id === 18) {
+        v.innerHTML = `<div class="card"><h2>Elderly Care</h2><div class="alert" style="background:#FEF3C7;color:#92400E;border-color:#F59E0B;">Fall Risk Checklist:</div><label><input type="checkbox" style="width:auto;"> Removed loose rugs</label><br><label><input type="checkbox" style="width:auto;"> Installed grab bars</label></div>`;
+      }
+      else if(id === 19) {
+        v.innerHTML = `<div class="card"><h2>Nutrition Advice</h2><p>Height (cm):</p><input type="number" id="h"><p>Weight (kg):</p><input type="number" id="w"><button class="primary" onclick="const bmi=(document.getElementById('w').value/((document.getElementById('h').value/100)**2)).toFixed(1); document.getElementById('bmi-res').innerText='Your BMI: '+bmi; document.getElementById('bmi-res').style.display='block';">Calculate BMI</button><h3 id="bmi-res" style="margin-top:15px;display:none;"></h3></div>`;
+      }
+      else if(id === 20) {
+        v.innerHTML = `<div class="card"><h2>Water Reminder</h2><h1 style="font-size:3rem;margin:20px 0;text-align:center;color:var(--primary);" id="w-val">${state.water}ml</h1><div class="progress-bar"><div class="progress-fill" style="width:${(state.water/2500)*100}%"></div></div><button class="primary" style="width:100%;margin-top:20px;" onclick="state.water+=250; if(state.water>2500)state.water=2500; goTo(20); toast('Hydrated!');">+ Add 250ml</button></div>`;
+      }
+      else if(id === 21) {
+        v.innerHTML = `<div class="card"><h2>Mental Health</h2><p>How are you feeling today?</p><div style="display:flex;gap:10px;"><button onclick="toast('Mood logged')">😊</button><button onclick="toast('Mood logged')">😐</button><button onclick="toast('Mood logged')">😔</button></div></div>`;
+      }
+      else if(id === 22) {
+        v.innerHTML = `<div class="card"><h2>Prevention Tips</h2><ul style="padding-left:20px;"><li>Wash hands frequently.</li><li>Get 7-8 hours of sleep.</li><li>Drink clean water.</li></ul></div>`;
+      }
+      else if(id === 23) {
+        v.innerHTML = `<div class="card"><h2>Follow Up Reminders</h2><div style="padding:15px;border-bottom:1px solid var(--border);">Cardio checkup - Next week <button class="primary" onclick="toast('Marked Done')">Done</button></div></div>`;
+      }
+      else if(id === 24) {
+        v.innerHTML = `<div class="card"><h2>AI Health Chat</h2><div class="chat-box"><div class="chat-messages" id="chat-msgs"><div class="msg bot">Hello! I am connected to a real AI. Ask me anything.</div></div><div class="chat-input"><input type="text" id="chat-in" placeholder="Type message..." onkeypress="if(event.key==='Enter') sendMsg()"><button class="primary" id="chat-btn" onclick="sendMsg()">Send</button></div></div><button class="ghost" style="margin-top:10px;font-size:0.8rem;color:var(--danger);" onclick="resetApiKey()">Reset API Key</button></div>`;
+      }
+    }
+
+    // --- CHAT & SYMPTOM LOGIC ---
+    async function sendMsg() {
+      const inp = document.getElementById('chat-in'); 
+      const msgs = document.getElementById('chat-msgs');
+      const btn = document.getElementById('chat-btn');
+      
+      if(!inp.value.trim()) return;
+      
+      const userText = inp.value;
+      msgs.innerHTML += `<div class="msg user">${userText}</div>`;
+      inp.value = '';
+      msgs.scrollTop = msgs.scrollHeight;
+      
+      btn.disabled = true;
+      btn.innerText = "...";
+      const loadId = 'load-' + Date.now();
+      msgs.innerHTML += `<div class="msg bot" id="${loadId}">Thinking...</div>`;
+      msgs.scrollTop = msgs.scrollHeight;
+
+      const aiReply = await fetchAI(userText);
+      
+      document.getElementById(loadId).remove();
+      msgs.innerHTML += `<div class="msg bot">${aiReply}</div>`;
+      msgs.scrollTop = msgs.scrollHeight;
+      
+      btn.disabled = false;
+      btn.innerText = "Send";
+    }
+
+    async function analyzeSymptoms() {
+      const input = document.getElementById('sym').value;
+      const result = document.getElementById('sym-result');
+      if (!input.trim()) return alert("Please describe your symptoms.");
+      
+      result.style.display = 'block';
+      result.innerHTML = "Analyzing with AI...";
+      
+      const prompt = `I have the following symptoms: ${input}. What could be the cause and what should I do? Keep it under 100 words.`;
+      const aiReply = await fetchAI(prompt);
+      
+      result.innerHTML = `<b>AI Analysis:</b><br>${aiReply}`;
+    }
+
+    // --- UTILS ---
+    function openModal(id) { document.getElementById(id).classList.add('show'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+    function toggleTheme() { document.documentElement.setAttribute('data-theme', document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark'); }
+  </script>
+</body>
+</html>
